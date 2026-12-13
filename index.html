@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#12171d"><title>Desk</title>
+<style>html,body{height:100%;margin:0}body{background:#12171d;color:#e6edf3;font:17px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
+.m{display:block;width:min(100%,340px);box-sizing:border-box;padding:16px 18px;border:1px solid #30363d;border-radius:12px;color:inherit;background:#1b222b;text-align:center;font:inherit;cursor:pointer}
+.m:active{border-color:#4c8dff}p{color:#9aa7b4;margin:0;text-align:center}</style></head>
+<body><div id="box"><p>…</p></div>
+<script>
+const KEY = 'deskkey:';
+const h = location.hash.match(/^#k=([^:]+):(.+)$/);
+if (h) { try { localStorage.setItem(KEY + decodeURIComponent(h[1]), decodeURIComponent(h[2])); } catch (x) {} history.replaceState(null, '', location.pathname + location.search); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+function go(name, address) {
+  let k = localStorage.getItem(KEY + name);
+  if (!k) { k = (prompt('Key for ' + name + ' (from the code it shows):') || '').trim(); if (!k) return; localStorage.setItem(KEY + name, k); }
+  location.href = address.replace(/\/$/, '') + '/?key=' + encodeURIComponent(k);
+}
+fetch('./laptops.json?' + Date.now()).then(r => r.ok ? r.json() : {}).then(data => {
+  const names = Object.keys(data || {}).sort(), box = document.getElementById('box');
+  if (!names.length) { box.innerHTML = '<p>No machine is running the Desk.</p>'; return; }
+  box.textContent = '';
+  for (const name of names) {
+    const b = document.createElement('button'); b.className = 'm'; b.textContent = name;
+    b.addEventListener('click', () => go(name, data[name].address));
+    box.appendChild(b);
+  }
+}).catch(() => { document.getElementById('box').innerHTML = '<p>Could not read the list.</p>'; });
+</script></body></html>
