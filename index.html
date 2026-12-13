@@ -4,13 +4,23 @@
 <meta name="theme-color" content="#12171d"><title>Desk</title>
 <style>html,body{height:100%;margin:0}body{background:#12171d;color:#e6edf3;font:17px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box}
 .m{display:block;width:min(100%,340px);box-sizing:border-box;padding:16px 18px;border:1px solid #30363d;border-radius:12px;color:inherit;background:#1b222b;text-align:center;font:inherit;cursor:pointer}
-.m:active{border-color:#4c8dff}p{color:#9aa7b4;margin:0;text-align:center}</style></head>
-<body><div id="box"><p>…</p></div>
+.m:active{border-color:#4c8dff}p{color:#9aa7b4;margin:0;text-align:center}#box{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}#install{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #30363d;border-radius:10px;background:#1b222b;color:inherit;cursor:pointer}#install[hidden]{display:none}#install svg{width:22px;height:22px}</style></head>
+<body><button id="install" type="button" title="Install the Desk" aria-label="Install the Desk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><div id="box"><p>…</p></div>
 <script>
 const KEY = 'deskkey:';
 const h = location.hash.match(/^#k=([^:]+):(.+)$/);
 if (h) { try { localStorage.setItem(KEY + decodeURIComponent(h[1]), decodeURIComponent(h[2])); } catch (x) {} history.replaceState(null, '', location.pathname + location.search); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// Install shows while the browser offers to install the launcher as an app, which it does only where it is not installed.
+const inst = document.getElementById('install');
+let installAsk = null;
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installAsk = ev; inst.hidden = false; });
+addEventListener('appinstalled', () => { installAsk = null; inst.hidden = true; });
+inst.addEventListener('click', async () => {
+  if (!installAsk) return;
+  const ask = installAsk; installAsk = null; inst.hidden = true;
+  ask.prompt(); await ask.userChoice;
+});
 function go(name, address) {
   let k = localStorage.getItem(KEY + name);
   if (!k) { k = (prompt('Key for ' + name + ' (from the code it shows):') || '').trim(); if (!k) return; localStorage.setItem(KEY + name, k); }
